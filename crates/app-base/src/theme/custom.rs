@@ -90,20 +90,12 @@ fn install(sources: Vec<ThemeSource>) -> bool {
     true
 }
 
-/// `current` is Omarchy's `current` state folder, holding `theme/colors.toml` and `theme.name`.
+/// `current` is Omarchy's `current` state folder, holding `theme/colors.toml`.
 pub fn omarchy_source(current: &Path) -> Option<ThemeSource> {
     let text = std::fs::read_to_string(current.join("theme").join("colors.toml")).ok()?;
-    let theme_name = std::fs::read_to_string(current.join("theme.name"))
-        .ok()
-        .map(|name| prettify(name.trim()))
-        .filter(|name| !name.is_empty());
-    let name = match theme_name {
-        Some(theme) => format!("Omarchy ({theme})"),
-        None => "Omarchy".to_owned(),
-    };
     Some(ThemeSource {
         id: OMARCHY_ID.to_owned(),
-        name,
+        name: "Omarchy".to_owned(),
         text,
     })
 }
@@ -644,17 +636,16 @@ accent = "#404040"
     }
 
     #[test]
-    fn omarchy_source_names_the_applied_theme() {
+    fn omarchy_source_is_called_omarchy_whatever_the_applied_theme() {
         let current = tempfile::tempdir().unwrap();
         std::fs::create_dir(current.path().join("theme")).unwrap();
         assert!(omarchy_source(current.path()).is_none());
         std::fs::write(current.path().join("theme").join("colors.toml"), ONE_DARK).unwrap();
-        assert_eq!(omarchy_source(current.path()).unwrap().name, "Omarchy");
         std::fs::write(current.path().join("theme.name"), "one-dark-pro\n").unwrap();
         let source = omarchy_source(current.path()).unwrap();
         assert_eq!(
             (source.id.as_str(), source.name.as_str()),
-            ("omarchy", "Omarchy (One Dark Pro)")
+            ("omarchy", "Omarchy")
         );
     }
 
