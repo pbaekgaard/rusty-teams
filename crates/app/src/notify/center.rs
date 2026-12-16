@@ -469,8 +469,16 @@ impl NotificationCenter {
 
     pub fn update_settings(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Settings)) {
         let previous = self.settings.sounds.clone();
+        let was_off = self.settings.all_off;
         change(&mut self.settings);
         settings::save(&self.app.read(cx).store, &self.settings);
+        if self.settings.all_off != was_off {
+            self.hide_all(cx);
+            self.sync_windows(cx);
+            let ringing = self.home.read(cx).rings.is_ringing();
+            self.ring_tone = None;
+            self.sync_ring_tone(ringing, cx);
+        }
         self.show_in_tray(self.settings.show_in_tray, cx);
         self.sync_tray(cx);
         if self.settings.sounds != previous {
@@ -998,6 +1006,9 @@ impl NotificationCenter {
     }
 
     fn call_toasts(&self, cx: &App) -> Vec<(CallToast, f32)> {
+        if self.settings.all_off {
+            return Vec::new();
+        }
         let in_call = self.calls.read(cx).call.is_some();
         let state = self.home.read(cx);
         let rings = state
@@ -1226,7 +1237,8 @@ impl NotificationCenter {
     }
 
     fn on_meeting_reminder(&mut self, cx: &mut Context<Self>) {
-        if !self.home.read(cx).meeting_toasts.is_empty()
+        if !self.settings.all_off
+            && !self.home.read(cx).meeting_toasts.is_empty()
             && !self.main_window_active(cx)
             && let Some(native) = self.main_native
         {
@@ -1263,6 +1275,7 @@ impl NotificationCenter {
     fn on_rings_changed(&mut self, cx: &mut Context<Self>) {
         let ringing = self.home.read(cx).rings.is_ringing();
         if ringing
+            && !self.settings.all_off
             && !self.main_window_active(cx)
             && let Some(native) = self.main_native
         {
@@ -1701,6 +1714,7 @@ impl NotificationCenter {
             let rings: Vec<_> = state
                 .rings
                 .ringing()
+                .filter(|_| !self.settings.all_off)
                 .filter(|entry| !self.card_is_the_alert(CallToast::Ring(entry.ring.ring_id)))
                 .map(|entry| {
                     (
@@ -1721,6 +1735,7 @@ impl NotificationCenter {
                 .meeting_toasts
                 .entries()
                 .iter()
+                .filter(|_| !self.settings.all_off)
                 .filter(|toast| !self.card_is_the_alert(CallToast::Meeting(toast.id)))
                 .map(|toast| {
                     let body = crate::call::meeting_subtitle(toast, now, offset);
