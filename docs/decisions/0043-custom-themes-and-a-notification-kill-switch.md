@@ -19,6 +19,7 @@ Notifications had a timed pause and many per-kind switches, but no single switch
 - Theme files are polled every two seconds off the UI thread. A change rebuilds the schemes and restyles the running app, so switching the Omarchy theme needs no restart. A scheme whose file is briefly missing (Omarchy rewrites the folder when it switches) keeps its last look, and the saved choice is never overwritten.
 - A scheme from a file is locked to its own light or dark shade (`mode`, or guessed from the background). The Light/Dark/Follow setting does not apply to it, High contrast still does, and the Theme row says so.
 - A new notification setting, "Turn off all notifications", silences everything the notification center would present: message, agent, status and own-feature toasts, desktop notifications, sounds, incoming-call ring cards and ringtones, meeting reminders and chimes, and the taskbar flash. It is local to this app, stored with the other notification settings, and off by default. Unread badges and the tray stay. It is separate from the timed pause.
+- A second notification setting, "Show notifications inside Rusty Teams only", keeps everything in the main window. Message toasts, ring cards and meeting reminders are drawn as an overlay in the chosen corner of the window, using the same views the popup windows use. No popup windows open and no desktop notifications are published. Sounds and the taskbar flash still work. It is off by default, and the kill switch wins over it.
 
 ## Consequences
 
@@ -26,5 +27,6 @@ Notifications had a timed pause and many per-kind switches, but no single switch
 - Derived palettes will not match a hand-tuned scheme on every surface. A theme file only sets the base colors.
 - Polling is cheap but not instant, up to two seconds. A file watcher could replace it later.
 - With the kill switch on, an incoming call does not ring or show a card. The call is still visible in the app. This is deliberate ("completely"), but it is the sharpest edge of the setting.
+- In-app notifications are only seen while the main window is on screen. When it is hidden to the tray or minimised, there is no popup, only the sound and flash.
 - Each theme change leaks one small scheme for the life of the process, because schemes are `&'static`.
 - Not done: themes for macOS or Windows desktops, a theme editor, and per-theme light/dark pairs.
